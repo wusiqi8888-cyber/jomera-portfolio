@@ -1,0 +1,14 @@
+[
+  {
+    "name": "work-01.mp4",
+    "parts": 28,
+    "sha256": "8b4c570981c9e90cd7264b942b7c5fb4487c5238be4d200f9f564d61af16f344",
+    "size": 920699444
+  },
+  {
+    "name": "work-02.mp4",
+    "parts": 32,
+    "sha256": "f30e0e414150dace88933d0d29f2b1021215d701e2bd17ffad0319ae3c6daad7",
+    "size": 1068888076
+  }
+]

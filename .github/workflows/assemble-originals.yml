@@ -1,0 +1,39 @@
+name: Assemble original portfolio videos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify original videos
+        run: |
+          mkdir -p transfer restored
+          gh release download transfer-parts --dir transfer
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          for item in json.loads(Path('transfer-manifest.json').read_text()):
+              target = Path('restored') / item['name']
+              digest = hashlib.sha256()
+              with target.open('wb') as out:
+                  for i in range(item['parts']):
+                      p = Path('transfer') / f"{item['name']}.part.{i:03d}"
+                      with p.open('rb') as source:
+                          while data := source.read(1024*1024):
+                              digest.update(data)
+                              out.write(data)
+              assert target.stat().st_size == item['size']
+              assert digest.hexdigest() == item['sha256']
+              print('Verified original:', item['name'])
+          PY
+      - name: Publish verified originals
+        run: gh release upload videos-v1 restored/*.mp4 --clobber
+      - name: Remove temporary transfer parts
+        run: gh release delete transfer-parts --yes
