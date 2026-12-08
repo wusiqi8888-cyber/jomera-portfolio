@@ -206,13 +206,21 @@ video.muted=true;video.defaultMuted=true;video.setAttribute('muted','');video.se
 function heroAllowed(){return heroUserEnabled||(!reduced.matches&&!navigator.connection?.saveData)}
 function updateHeroControl(){heroToggle.textContent=failed?'重试背景':video.paused?'播放背景':'暂停背景';heroToggle.setAttribute('aria-pressed',String(!video.paused))}
 function loadHero(){if(!video.getAttribute('src')){video.src=HERO_VIDEO;video.load()}}
-function play(){if(!inHero||document.hidden||!heroAllowed()||heroUserPaused||failed)return;loadHero();video.muted=true;const attempt=video.play();if(attempt)attempt.catch(()=>{updateHeroControl();heroStatus.textContent='点击播放背景'})}
+function play(){if(!inHero||document.hidden||!heroAllowed()||heroUserPaused||failed)return;loadHero();video.muted=true;const attempt=video.play();if(attempt)attempt.catch(()=>{updateHeroControl();heroStatus.textContent=/MicroMessenger/i.test(navigator.userAgent)?'轻触首屏开始播放':'点击播放背景'})}
 function videoPolicy(){if(!heroAllowed()){video.pause();video.removeAttribute('src');video.load();video.classList.remove('ready')}else play();updateHeroControl()}
 heroToggle.addEventListener('click',()=>{if(!video.paused){heroUserPaused=true;video.pause();return}heroUserEnabled=true;heroUserPaused=false;const retryFailed=failed;failed=false;if(retryFailed)video.removeAttribute('src');hero.classList.remove('fallback');heroStatus.textContent='正在加载…';loadHero();play()});
 ['loadeddata','canplay','playing'].forEach(event=>video.addEventListener(event,()=>{if(video.readyState>=2)video.classList.add('ready');if(event==='playing')heroStatus.textContent='';updateHeroControl()}));
 video.addEventListener('pause',updateHeroControl);video.addEventListener('error',()=>{failed=true;hero.classList.add('fallback');video.classList.remove('ready');heroStatus.textContent='加载失败，请点击重试';updateHeroControl()});
 new IntersectionObserver(entries=>{inHero=entries[0].isIntersecting;if(inHero)play();else video.pause()},{threshold:0}).observe(hero);document.addEventListener('visibilitychange',()=>document.hidden?video.pause():play());reduced.addEventListener('change',videoPolicy);navigator.connection?.addEventListener('change',videoPolicy);
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hero-toggle'))play()},{once:true,passive:true});videoPolicy();
+// WeChat may allow muted video only after its bridge or a real touch is ready.
+function retryHeroStartup(){if(video.paused&&!heroUserPaused)play()}
+document.addEventListener('WeixinJSBridgeReady',retryHeroStartup,false);
+window.addEventListener('pageshow',retryHeroStartup);
+video.addEventListener('canplay',retryHeroStartup);
+document.addEventListener('touchend',e=>{if(e.target.closest('.hero')&&!e.target.closest('a,button')&&video.paused&&!heroUserPaused)play()},{passive:true});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hero-toggle'))play()},{once:true,passive:true});
+if(/MicroMessenger/i.test(navigator.userAgent))video.preload='auto';
+videoPolicy();if(window.WeixinJSBridge)retryHeroStartup();
 let active=null,targetX=0,targetY=0,px=0,py=0;const counts={};
 function deactivate(){if(active){active.classList.remove('active');active.setAttribute('aria-expanded','false');active.parentElement.classList.remove('has-active')}active=null;preview.classList.remove('visible')}
 function activate(row,w,n,showImage){deactivate();active=row;row.classList.add('active');row.setAttribute('aria-expanded','true');row.parentElement.classList.add('has-active');if(showImage){preview.querySelector('.placeholder').textContent=n;preview.querySelector('.tc').textContent=w.inPoint||'00:00:00:00';pimg.hidden=true;pimg.onload=()=>pimg.hidden=false;pimg.onerror=()=>pimg.hidden=true;if(w.cover)pimg.src=w.cover;else pimg.removeAttribute('src');preview.classList.add('visible')}}
